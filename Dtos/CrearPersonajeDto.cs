@@ -11,7 +11,8 @@ namespace ProyectoGalacticoWebApi.Dtos
         [Required]
         [StringLength(50)]
         public string Especie { get; set; } = string.Empty;
-        public Faccion Faccion { get; set; }
+        [Required, EnumDataType(typeof(Faccion))] // Risgo 3
+        public Faccion? Faccion { get; set; }
         [Required]
         [StringLength(70)]
         public string Afiliacion { get; set; } = string.Empty;

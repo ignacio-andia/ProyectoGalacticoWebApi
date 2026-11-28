@@ -5,7 +5,7 @@ namespace ProyectoGalacticoWebApi.Dtos
     public class CrearCardsPersonajeDto
     {
         [Required]
-        [Range(1, int.MaxValue)]
+        [Range(1, 10000)]  
         public int Poder { get; set; }
         [Required]
         [StringLength(100)]
@@ -14,7 +14,7 @@ namespace ProyectoGalacticoWebApi.Dtos
         [StringLength(50)]
         public string Arma { get; set; } = string.Empty;
         [Required]
-        [Range(1, int.MaxValue)]
+        [Range(1, 10)]     
         public int NivelDePeligrosidad { get; set; }
         [Required]
         [Range(1, int.MaxValue)]

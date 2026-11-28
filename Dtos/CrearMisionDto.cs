@@ -19,10 +19,10 @@ namespace ProyectoGalacticoWebApi.Dtos
         [StringLength(500)]
         public string Descripcion { get; set; } = string.Empty;
 
-        [Range(1, int.MaxValue)]
+        [Range(1, 1_000_000)] 
         public int PoderMinimo { get; set; }
 
-        [Range(1, int.MaxValue)]
+        [Range(1, 1_000_000)] 
         public int Recompensa { get; set; }
     }
 }
