@@ -407,6 +407,39 @@ Las migraciones existentes forman parte del repositorio y no necesitan generarse
 
 ---
 
+### 7.1 Crear el administrador inicial
+
+La API crea un administrador al arrancar si todavía no existe ninguno.
+
+Antes de ejecutar la API por primera vez:
+
+1. Aplicar las migraciones:
+
+```powershell
+dotnet ef database update
+```
+
+2. Configurar los datos del administrador en la carpeta del proyecto, reemplazando `<CONTRASENA_SEGURA>` por una contraseña propia:
+
+```powershell
+dotnet user-secrets set "Admin:NombreUsuario" "admin"
+dotnet user-secrets set "Admin:Password" "<CONTRASENA_SEGURA>"
+```
+
+3. Ejecutar la API:
+
+```powershell
+dotnet run
+```
+
+La contraseña se guarda en la base de datos como hash y no debe incluirse en el repositorio.
+
+**Notas:**
+
+- Si los datos se configuran con la API ya iniciada, hay que reiniciarla.
+- Si ya existe un administrador, cambiar estos valores no modifica la cuenta.
+
+
 ## 8. Ejecucion del proyecto
 
 Una vez configurada la base de datos y los secretos, ingresar a la carpeta del proyecto y ejecutar:
