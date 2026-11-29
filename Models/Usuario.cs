@@ -8,7 +8,7 @@ namespace ProyectoGalacticoWebApi.Models
     {
         public int id { get; init; }
         public string nombre { get; set; } = string.Empty;
-        public string paswordHash { get; set; } = string.Empty;
+        public string passwordHash { get; set; } = string.Empty;
         public Rol rol { get; set; }
 
         public ICollection<Personaje> Personajes { get; set; } = new List<Personaje>();
