@@ -14,12 +14,14 @@ namespace ProyectoGalacticoWebApi.Services
         private readonly AppDbContext _context;
         private readonly IPasswordHasher<Usuario> _hasher;
         private readonly ILogger<UsuarioService> _logger;
+        private readonly ITokenService _tokenService;
 
-        public UsuarioService(AppDbContext context, IPasswordHasher<Usuario> hasher, ILogger<UsuarioService> logger)
+        public UsuarioService(AppDbContext context, IPasswordHasher<Usuario> hasher, ILogger<UsuarioService> logger, ITokenService tokenService)
         {
             _context = context;
             _hasher = hasher;
             _logger = logger;
+            _tokenService = tokenService;
         }
 
         public async Task<ResultadoOperacion<UsuarioDto>> RegistrarAsync(CrearUsuarioDto dto)
@@ -56,5 +58,32 @@ namespace ProyectoGalacticoWebApi.Services
                 rol = usuario.rol.ToString()
             });
         }
+
+        public async Task<LoginRespuestaDto?> LoginAsync(LoginDto dto)
+        {
+            var nombre = dto.nombre.Trim();
+            var usuario = await _context.Usuarios.AsNoTracking().FirstOrDefaultAsync(u => u.nombre == nombre);
+            
+            if (usuario is null)
+            {
+                _logger.LogWarning("Inicio de sesion fallido");
+                return null;
+            }
+
+            var verificacion = _hasher.VerifyHashedPassword(usuario, usuario.passwordHash, dto.password); //caomparar contraseña
+
+            if(verificacion == PasswordVerificationResult.Failed) // verificar si esat correcto
+            {
+                _logger.LogWarning("Inicio de sesion fallido. ID: {UsuarioId}", usuario.id);
+                return null;
+            }
+
+            _logger.LogInformation("Inicio de sesion correcto. ID: {UsuarioId}", usuario.id);
+            return _tokenService.crearToken(usuario); // fabricar token
+
+        }
+
+
+
     }
 }
