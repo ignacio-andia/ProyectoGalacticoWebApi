@@ -61,7 +61,31 @@ La API no cuenta con mecanismos suficientes para limitar la cantidad de solicitu
 
 
 ### Riesgo 5 
+**Estado:** Corregido
 
+#### Cambios realizados
+
+Se configuró en `Program.cs` el middleware de Rate Limiting incluido en ASP.NET Core:
+
+- Límite general aplicado a los endpoints de la API.
+- Contador independiente por dirección IP.
+- Ventana fija de 1 minuto con un máximo de 100 peticiones.
+- Sin cola de espera (`QueueLimit = 0`).
+- Al superar el límite se responde `429 Too Many Requests`.
+
+#### Pruebas
+
+Se redujo temporalmente el límite a 5 peticiones por minuto y se probó desde Swagger.
+
+| Prueba | Resultado esperado | Resultado obtenido |
+|---|---|---|
+| Peticiones 1 a 5 en el mismo minuto | Respuesta normal | |
+| Petición 6 en el mismo minuto | 429 Too Many Requests | |
+| Nueva petición pasado un minuto | Respuesta normal | |
+
+#### Limitaciones
+
+El límite se aplica por IP, por lo que usuarios de una misma red comparten contador y no protege contra ataques distribuidos desde muchas IPs.
 
 
 
