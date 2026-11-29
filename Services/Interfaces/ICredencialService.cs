@@ -5,7 +5,7 @@ namespace ProyectoGalacticoWebApi.Services.Interfaces
 {
     public interface ICredencialService
     {
-        Task<ResultadoOperacion<CredencialPersonajeDto>> CrearCredencialAsync(int personajeId, CrearCredencialDto dto);
-        Task<ResultadoOperacion<CredencialPersonajeDto>> ObtenerCredencialAsync(int personajeId);
+        Task<ResultadoOperacion<CredencialPersonajeDto>> CrearCredencialAsync(int personajeId, CrearCredencialDto dto, int usuarioId, bool esAdmin);
+        Task<ResultadoOperacion<CredencialPersonajeDto>> ObtenerCredencialAsync(int personajeId, int usuarioId, bool esAdmin);
     }
 }
