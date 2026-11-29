@@ -1,7 +1,8 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using ProyectoGalacticoWebApi.Services.Interfaces;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using ProyectoGalacticoWebApi.Dtos;
 using ProyectoGalacticoWebApi.Results;
+using ProyectoGalacticoWebApi.Services.Interfaces;
 
 namespace ProyectoGalacticoWebApi.Controllers
 {
@@ -27,6 +28,7 @@ namespace ProyectoGalacticoWebApi.Controllers
             };
         }
 
+        [Authorize]
         [HttpPost("{personajeId:int}")]
         [EndpointSummary("Crear credenciales para un personaje")]
         [EndpointDescription("""
@@ -73,6 +75,7 @@ namespace ProyectoGalacticoWebApi.Controllers
                 resultado.Datos);
         }
 
+        [Authorize]
         [HttpGet("{personajeId:int}")]
         [EndpointSummary("Obtener las credenciales de un personaje")]
         [EndpointDescription("""

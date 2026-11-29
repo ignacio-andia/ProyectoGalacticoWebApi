@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using ProyectoGalacticoWebApi.Dtos;
 using ProyectoGalacticoWebApi.Results;
 using ProyectoGalacticoWebApi.Services.Interfaces;
@@ -27,6 +28,7 @@ namespace ProyectoGalacticoWebApi.Controllers
             };
         }
 
+        [Authorize]
         [HttpGet]
         [EndpointSummary("Listar todas las misiones")]
         [EndpointDescription("""
@@ -48,6 +50,7 @@ namespace ProyectoGalacticoWebApi.Controllers
             return Ok(misiones);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         [EndpointSummary("Crear una nueva mision")]
         [EndpointDescription("""
@@ -84,6 +87,7 @@ namespace ProyectoGalacticoWebApi.Controllers
             return StatusCode(201, resultado.Datos);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost("{id:int}/participantes/{personajeId:int}")]
         [EndpointSummary("Agregar un personaje a una mision")]
         [EndpointDescription("""
@@ -128,6 +132,7 @@ namespace ProyectoGalacticoWebApi.Controllers
             return NoContent();
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost("{id:int}/iniciar")]
         [EndpointSummary("Iniciar y ejecutar una mision")]
         [EndpointDescription("""

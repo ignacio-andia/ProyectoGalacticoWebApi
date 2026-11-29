@@ -1,7 +1,8 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using ProyectoGalacticoWebApi.Services.Interfaces;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using ProyectoGalacticoWebApi.Dtos;
 using ProyectoGalacticoWebApi.Results;
+using ProyectoGalacticoWebApi.Services.Interfaces;
 
 namespace ProyectoGalacticoWebApi.Controllers
 {
@@ -27,6 +28,7 @@ namespace ProyectoGalacticoWebApi.Controllers
             };
         }
 
+        [Authorize]
         [HttpGet]
         [EndpointSummary("Listar todos los eventos")]
         [EndpointDescription("""
@@ -47,6 +49,7 @@ namespace ProyectoGalacticoWebApi.Controllers
             return Ok(eventos);
         }
 
+        [Authorize]
         [HttpGet("{id:int}")]
         [EndpointSummary("Obtener un evento por ID")]
         [EndpointDescription("""
@@ -76,6 +79,7 @@ namespace ProyectoGalacticoWebApi.Controllers
             return Ok(evento);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         [EndpointSummary("Crear un nuevo evento")]
         [EndpointDescription("""
@@ -114,6 +118,7 @@ namespace ProyectoGalacticoWebApi.Controllers
                 resultado.Datos);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPut("{id:int}")]
         [EndpointSummary("Actualizar un evento")]
         [EndpointDescription("""
@@ -152,6 +157,7 @@ namespace ProyectoGalacticoWebApi.Controllers
             return NoContent();
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost("{eventoId:int}/participante/{personajeId:int}")]
         [EndpointSummary("Agregar un participante a un evento")]
         [EndpointDescription("""
@@ -188,6 +194,7 @@ namespace ProyectoGalacticoWebApi.Controllers
             return NoContent();
         }
 
+        [Authorize]
         [HttpDelete("{eventoId:int}/participante/{personajeId:int}")]
         [EndpointSummary("Quitar un participante de un evento")]
         [EndpointDescription("""
@@ -224,6 +231,7 @@ namespace ProyectoGalacticoWebApi.Controllers
             return NoContent();
         }
 
+        [Authorize]
         [HttpGet("{eventoId:int}/participantes")]
         [EndpointSummary("Listar los participantes de un evento")]
         [EndpointDescription("""
@@ -255,6 +263,7 @@ namespace ProyectoGalacticoWebApi.Controllers
             return Ok(participantes);
         }
 
+        [Authorize]
         [HttpGet("personaje/{personajeId:int}")]
         [EndpointSummary("Consultar los eventos de un personaje")]
         [EndpointDescription("""
@@ -287,6 +296,7 @@ namespace ProyectoGalacticoWebApi.Controllers
             return Ok(eventos);
         }
 
+        [Authorize]
         [HttpGet("{eventoId:int}/mvp")]
         [EndpointSummary("Obtener el MVP de un evento")]
         [EndpointDescription("""
@@ -318,6 +328,8 @@ namespace ProyectoGalacticoWebApi.Controllers
             return Ok(mvp);
         }
 
+
+        [Authorize(Roles = "Admin")]
         [HttpPost("{eventoId:int}/simular")]
         [EndpointSummary("Simular un evento")]
         [EndpointDescription("""

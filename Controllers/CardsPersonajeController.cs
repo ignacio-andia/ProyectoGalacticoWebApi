@@ -1,7 +1,8 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using ProyectoGalacticoWebApi.Services.Interfaces;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using ProyectoGalacticoWebApi.Dtos;
 using ProyectoGalacticoWebApi.Results;
+using ProyectoGalacticoWebApi.Services.Interfaces;
 
 namespace ProyectoGalacticoWebApi.Controllers
 {
@@ -27,6 +28,7 @@ namespace ProyectoGalacticoWebApi.Controllers
             _cardsService = cardsService;
         }
 
+        [Authorize]
         [HttpGet]
         [EndpointSummary("Listar todas las cards de personajes")]
         [EndpointDescription("""
@@ -49,6 +51,7 @@ namespace ProyectoGalacticoWebApi.Controllers
             return Ok(cards);
         }
 
+        [Authorize]
         [HttpGet("{id:int}")]
         [EndpointSummary("Obtener una card por ID")]
         [EndpointDescription("""
@@ -78,6 +81,7 @@ namespace ProyectoGalacticoWebApi.Controllers
             return Ok(card);
         }
 
+        [Authorize]
         [HttpGet("personaje/{personajeId:int}")]
         [EndpointSummary("Obtener la card de un personaje")]
         [EndpointDescription("""
@@ -107,6 +111,8 @@ namespace ProyectoGalacticoWebApi.Controllers
             return Ok(card);
         }
 
+
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         [EndpointSummary("Crear una nueva card de personaje")]
         [EndpointDescription("""
@@ -148,6 +154,8 @@ namespace ProyectoGalacticoWebApi.Controllers
                 resultado.Datos);
         }
 
+
+        [Authorize(Roles = "Admin")]
         [HttpPut("{id:int}")]
         [EndpointSummary("Actualizar una card de personaje")]
         [EndpointDescription("""
@@ -186,6 +194,8 @@ namespace ProyectoGalacticoWebApi.Controllers
             return NoContent();
         }
 
+
+        [Authorize(Roles = "Admin")]
         [HttpDelete("{id:int}")]
         [EndpointSummary("Eliminar una card de personaje")]
         [EndpointDescription("""
