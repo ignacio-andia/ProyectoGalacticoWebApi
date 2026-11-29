@@ -71,6 +71,7 @@ builder.Services.AddScoped<IMisionService, MisionService>();
 builder.Services.AddScoped<IPasswordHasher<CredencialPersonaje>, PasswordHasher<CredencialPersonaje>>();
 builder.Services.AddScoped<ICredencialService, CredencialService>();
 builder.Services.AddScoped<IUsuarioService, UsuarioService>();
+builder.Services.AddScoped<ITokenService, TokenService>();
 
 builder.Services.AddSingleton<ICifradoService, CifradoService>();
 
