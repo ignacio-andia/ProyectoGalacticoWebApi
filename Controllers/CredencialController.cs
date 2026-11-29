@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using ProyectoGalacticoWebApi.Dtos;
 using ProyectoGalacticoWebApi.Results;
 using ProyectoGalacticoWebApi.Services.Interfaces;
+using System.Security.Claims;
 
 namespace ProyectoGalacticoWebApi.Controllers
 {
@@ -11,6 +12,10 @@ namespace ProyectoGalacticoWebApi.Controllers
     public class CredencialController : ControllerBase
     {
         private readonly ICredencialService _credencialService;
+        private int ObtenerUsuarioId()
+        {
+            return int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        }
 
         public CredencialController(ICredencialService credencialService)
         {
@@ -24,6 +29,7 @@ namespace ProyectoGalacticoWebApi.Controllers
                 TipoResultado.NotFound => NotFound(resultado.Mensaje),
                 TipoResultado.Conflict => Conflict(resultado.Mensaje),
                 TipoResultado.BadRequest => BadRequest(resultado.Mensaje),
+                TipoResultado.Forbidden => StatusCode(StatusCodes.Status403Forbidden, resultado.Mensaje),
                 _ => Ok(resultado.Datos)
             };
         }
@@ -58,11 +64,12 @@ namespace ProyectoGalacticoWebApi.Controllers
         """)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         public async Task<IActionResult> CrearCredencial(int personajeId, CrearCredencialDto dto)
         {
-            var resultado = await _credencialService.CrearCredencialAsync(personajeId, dto);
+            var resultado = await _credencialService.CrearCredencialAsync(personajeId, dto, ObtenerUsuarioId(), User.IsInRole("Admin"));
 
             if (resultado.Tipo != TipoResultado.Success)
             {
@@ -100,10 +107,11 @@ namespace ProyectoGalacticoWebApi.Controllers
         - 404 Not Found: no existen credenciales para el personaje indicado.
         """)]
         [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> ObtenerCredencial(int personajeId)
         {
-            var resultado = await _credencialService.ObtenerCredencialAsync(personajeId);
+            var resultado = await _credencialService.ObtenerCredencialAsync(personajeId, ObtenerUsuarioId(), User.IsInRole("Admin"));
 
             if (resultado.Tipo != TipoResultado.Success)
             {
