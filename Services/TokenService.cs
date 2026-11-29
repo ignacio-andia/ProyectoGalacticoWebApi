@@ -33,7 +33,7 @@ namespace ProyectoGalacticoWebApi.Services
 
             var token = new JwtSecurityToken(
 
-                issuer: _configuration["JwtSegmentType:Emisor"], // quien lo creo
+                issuer: _configuration["Jwt:Emisor"], // quien lo creo
                 audience: _configuration["Jwt:Audiencia"], // para quien es?
                 claims: Claims, // que dice del usuario?
                 expires: expira, // Hasta cuando?
