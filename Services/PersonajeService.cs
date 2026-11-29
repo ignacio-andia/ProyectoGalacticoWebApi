@@ -63,15 +63,16 @@ namespace ProyectoGalacticoWebApi.Services
             };
         }
 
-        public async Task<PersonajeDto> CrearPersonajeAsync(CrearPersonajeDto dto)
+        public async Task<PersonajeDto> CrearPersonajeAsync(CrearPersonajeDto dto, int usuarioId)
         {
             var personaje = new Personaje
             {
                 Nombre = dto.Nombre,
                 Especie = dto.Especie,
-                Faccion = dto.Faccion,
+                Faccion = dto.Faccion!.Value,
                 Afiliacion = dto.Afiliacion,
                 Estado = EstadoPersonaje.Vivo,
+                UsuarioId = usuarioId,
                 FuerzaSensitiva = dto.FuerzaSensitiva,
                 ImagenUrl = dto.ImagenUrl
             };
@@ -105,7 +106,7 @@ namespace ProyectoGalacticoWebApi.Services
 
             personaje.Nombre = dto.Nombre;
             personaje.Especie = dto.Especie;
-            personaje.Faccion = dto.Faccion;
+            personaje.Faccion = dto.Faccion!.Value;
             personaje.Afiliacion = dto.Afiliacion;
             personaje.Estado = dto.Estado;
             personaje.FuerzaSensitiva = dto.FuerzaSensitiva;

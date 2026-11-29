@@ -5,7 +5,7 @@ namespace ProyectoGalacticoWebApi.Dtos
 {
     public class CambiarEstadoPersonajeDto
     {
-        [Required]
-        public EstadoPersonaje Estado { get; set; }
+        [Required, EnumDataType(typeof(EstadoPersonaje))] // Risgo 3
+        public EstadoPersonaje? Estado { get; set; }
     }
 }

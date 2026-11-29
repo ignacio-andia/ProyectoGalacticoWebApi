@@ -176,13 +176,17 @@ namespace ProyectoGalacticoWebApi.Services
             }
 
             //ver si hay participantes en la mision
-            var participantes = await _context.ParticipaMisiones.Where(pm => pm.IdMision == misionId).Include(pm => pm.Personaje).ThenInclude(p => p.CardsPersonaje).ToListAsync();
+            var inscritos = await _context.ParticipaMisiones.Where(pm => pm.IdMision == misionId).Include(pm => pm.Personaje).ThenInclude(p => p.CardsPersonaje).ToListAsync();
+
+            // Solo los vivos participan
+            var participantes = inscritos.Where(p => p.Personaje.Estado == EstadoPersonaje.Vivo).ToList();
 
             if (!participantes.Any())
             {
-                _logger.LogWarning("No se pudo iniciar la mision {MisionId}. No tiene participantes", misionId);
+                _logger.LogWarning("No se pudo iniciar la mision {MisionId}. No tiene participantes vivos", misionId);
 
-                return ResultadoOperacion<EjecucionMisionDto>.Error(TipoResultado.BadRequest, "La misión no tiene participantes");
+                return ResultadoOperacion<EjecucionMisionDto>.Error(
+                    TipoResultado.BadRequest, "La misión no tiene participantes vivos");
             }
 
             //verificar que todos los participantes tengan Card

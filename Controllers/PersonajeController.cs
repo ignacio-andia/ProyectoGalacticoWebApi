@@ -1,6 +1,8 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using ProyectoGalacticoWebApi.Dtos;
 using ProyectoGalacticoWebApi.Services.Interfaces;
+using System.Security.Claims;
 
 namespace ProyectoGalacticoWebApi.Controllers
 {
@@ -14,6 +16,7 @@ namespace ProyectoGalacticoWebApi.Controllers
             _personajeService = personajeService;
         }
 
+        [Authorize]
         [HttpGet]
         [EndpointSummary("Listar todos los personajes")]
         [EndpointDescription("""
@@ -33,6 +36,7 @@ namespace ProyectoGalacticoWebApi.Controllers
             return Ok(personajes);
         }
 
+        [Authorize]
         [HttpGet("{Id}")]
         [EndpointSummary("Obtener un personaje por ID")]
         [EndpointDescription("""
@@ -62,6 +66,7 @@ namespace ProyectoGalacticoWebApi.Controllers
             return Ok(personaje);
         }
 
+        [Authorize]
         [HttpPost]
         [EndpointSummary("Crear un nuevo personaje")]
         [EndpointDescription("""
@@ -85,10 +90,13 @@ namespace ProyectoGalacticoWebApi.Controllers
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<ActionResult> CrearPersonaje(CrearPersonajeDto dto)
         {
-            var personaje = await _personajeService.CrearPersonajeAsync(dto);
+            var usuarioId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var personaje = await _personajeService.CrearPersonajeAsync(dto, usuarioId);
             return CreatedAtAction(nameof(ObtenerPersonajePorId), new { id = personaje.Id }, personaje); //Para el 221
         }
 
+
+        [Authorize(Roles = "Admin")]
         [HttpPut("{id}")]
         [EndpointSummary("Actualizar un personaje")]
         [EndpointDescription("""
@@ -123,6 +131,8 @@ namespace ProyectoGalacticoWebApi.Controllers
             return NoContent();
         }
 
+
+        [Authorize(Roles = "Admin")]
         [HttpDelete("{id}")]
         [EndpointSummary("Eliminar un personaje")]
         [EndpointDescription("""
@@ -152,6 +162,8 @@ namespace ProyectoGalacticoWebApi.Controllers
             return NoContent();
         }
 
+
+        [Authorize(Roles = "Admin")]
         [HttpPatch("{id:int}/estado")]
         [EndpointSummary("Cambiar el estado de un personaje")]
         [EndpointDescription("""

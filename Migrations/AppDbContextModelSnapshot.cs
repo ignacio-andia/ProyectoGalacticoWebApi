@@ -231,9 +231,42 @@ namespace ProyectoGalacticoWebApi.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)");
 
+                    b.Property<int?>("UsuarioId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
+                    b.HasIndex("UsuarioId");
+
                     b.ToTable("Personajes");
+                });
+
+            modelBuilder.Entity("ProyectoGalacticoWebApi.Models.Usuario", b =>
+                {
+                    b.Property<int>("id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("id"));
+
+                    b.Property<string>("nombre")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<string>("passwordHash")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<int>("rol")
+                        .HasColumnType("int");
+
+                    b.HasKey("id");
+
+                    b.HasIndex("nombre")
+                        .IsUnique();
+
+                    b.ToTable("Usuarios");
                 });
 
             modelBuilder.Entity("ProyectoGalacticoWebApi.Models.CardsPersonaje", b =>
@@ -296,6 +329,16 @@ namespace ProyectoGalacticoWebApi.Migrations
                     b.Navigation("Personaje");
                 });
 
+            modelBuilder.Entity("ProyectoGalacticoWebApi.Models.Personaje", b =>
+                {
+                    b.HasOne("ProyectoGalacticoWebApi.Models.Usuario", "Usuario")
+                        .WithMany("Personajes")
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Usuario");
+                });
+
             modelBuilder.Entity("ProyectoGalacticoWebApi.Models.Evento", b =>
                 {
                     b.Navigation("Participantes");
@@ -316,6 +359,11 @@ namespace ProyectoGalacticoWebApi.Migrations
                     b.Navigation("Eventos");
 
                     b.Navigation("Misiones");
+                });
+
+            modelBuilder.Entity("ProyectoGalacticoWebApi.Models.Usuario", b =>
+                {
+                    b.Navigation("Personajes");
                 });
 #pragma warning restore 612, 618
         }

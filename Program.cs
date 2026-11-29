@@ -6,6 +6,9 @@ using ProyectoGalacticoWebApi.Models;
 using ProyectoGalacticoWebApi.Services;
 using ProyectoGalacticoWebApi.Services.Interfaces;
 using ProyectoGalacticoWebApi.Middlewares;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using Serilog;
 
 
@@ -60,18 +63,102 @@ builder.Services.AddSwaggerGen(options =>
         sus parametros, requisitos, descripciones y respuestas HTTP.
         """
     });
+
+    options.AddSecurityDefinition("bearer", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Description = "Pega solo el token, sin escribir Bearer"
+    });
+
+    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference("bearer", document)] = []
+    });
+
 });
 
+builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 builder.Services.AddScoped<IPersonajeService, PersonajeService>();
 builder.Services.AddScoped<ICardsPersonajeService, CardsPersonajeService>();
 builder.Services.AddScoped<IEventoService, EventoService>();
 builder.Services.AddScoped<IMisionService, MisionService>();
 builder.Services.AddScoped<IPasswordHasher<CredencialPersonaje>, PasswordHasher<CredencialPersonaje>>();
 builder.Services.AddScoped<ICredencialService, CredencialService>();
+builder.Services.AddScoped<IUsuarioService, UsuarioService>();
+builder.Services.AddScoped<ITokenService, TokenService>();
 
 builder.Services.AddSingleton<ICifradoService, CifradoService>();
 
+
+builder.Services.AddRateLimiter( options => // Riesgo 5
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.AddPolicy("login", context =>
+    {
+        var ip = context.Connection.RemoteIpAddress?.ToString() ?? "Desconocido";
+        return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 5,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        });
+    });
+
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+    {
+        var ip = context.Connection.RemoteIpAddress?.ToString() ?? "Desconocido";
+        return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 100, // limite de peticiones (noramlamte serian mas, pero por ahora mantedremos 5 para pruebas en swager y postman)
+            Window = TimeSpan.FromMinutes(1), // cada minuto
+            QueueLimit = 0  // sin fila de espera: Rechazada de inmediato
+        });
+    });
+});
+
+// -- JWT
+var jwtClave = builder.Configuration["Jwt:Clave"]
+    ?? throw new InvalidOperationException("Falta el secreto Jwt:Clave");
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = builder.Configuration["Jwt:Emisor"],
+
+            ValidateAudience = true,
+            ValidAudience = builder.Configuration["Jwt:Audiencia"],
+
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromMinutes(1),
+
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Convert.FromBase64String(jwtClave))
+        };
+    });
+
+builder.Services.AddAuthorization();
+
+// --
+
+var origenesPermitidos = builder.Configuration.GetSection("Cors:Origenes").Get<string[]>() ?? [];
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("OrigenesConfigurados", policy =>
+        policy.WithOrigins(origenesPermitidos)
+              .AllowAnyHeader()
+              .AllowAnyMethod());
+});
+
 var app = builder.Build();
+
+await SembradorAdmin.SembrarAsync(app.Services);
 
 if (app.Environment.IsDevelopment())
 {
@@ -84,6 +171,9 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseMiddleware<ContextoPeticionMiddleware>();
+app.UseCors("OrigenesConfigurados");
+app.UseRateLimiter(); // Riesgo 5
+app.UseAuthentication(); //quien eres?
 app.UseAuthorization();
 app.MapControllers();
 

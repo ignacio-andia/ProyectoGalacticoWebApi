@@ -21,13 +21,18 @@ namespace ProyectoGalacticoWebApi.Services
             _cifradoService = cifradoService;
         }
 
-        public async Task<ResultadoOperacion<CredencialPersonajeDto>> CrearCredencialAsync(int personajeId, CrearCredencialDto dto)
+        public async Task<ResultadoOperacion<CredencialPersonajeDto>> CrearCredencialAsync(int personajeId, CrearCredencialDto dto, int usuarioId, bool esAdmin)
         {
             var personaje = await _context.Personajes.FirstOrDefaultAsync(p => p.Id == personajeId);
 
             if (personaje is null)
             {
                 return ResultadoOperacion<CredencialPersonajeDto>.Error(TipoResultado.NotFound, "El personaje no existe");
+            }
+
+            if (!PuedeAcceder(personaje, usuarioId, esAdmin))
+            {
+                return ResultadoOperacion<CredencialPersonajeDto>.Error(TipoResultado.Forbidden, "No tienes permiso sobre este personaje");
             }
 
             var yaTieneCredencial = await _context.CredencialesPersonajes.AnyAsync(c => c.PersonajeId == personajeId);
@@ -58,8 +63,20 @@ namespace ProyectoGalacticoWebApi.Services
             return ResultadoOperacion<CredencialPersonajeDto>.Exito(credencialDto);
         }
 
-        public async Task<ResultadoOperacion<CredencialPersonajeDto>> ObtenerCredencialAsync(int personajeId)
+        public async Task<ResultadoOperacion<CredencialPersonajeDto>> ObtenerCredencialAsync(int personajeId, int usuarioId, bool esAdmin)
         {
+            var personaje = await _context.Personajes.AsNoTracking().FirstOrDefaultAsync(p => p.Id == personajeId);
+
+            if (personaje is null)
+            {
+                return ResultadoOperacion<CredencialPersonajeDto>.Error(TipoResultado.NotFound, "El personaje no existe");
+            }
+
+            if (!PuedeAcceder(personaje, usuarioId, esAdmin))
+            {
+                return ResultadoOperacion<CredencialPersonajeDto>.Error(TipoResultado.Forbidden, "No tienes permiso sobre este personaje");
+            }
+
             var credencial = await _context.CredencialesPersonajes
                 .AsNoTracking()
                 .FirstOrDefaultAsync(c => c.PersonajeId == personajeId);
@@ -77,6 +94,11 @@ namespace ProyectoGalacticoWebApi.Services
             };
 
             return ResultadoOperacion<CredencialPersonajeDto>.Exito(credencialDto);
+        }
+
+        private static bool PuedeAcceder(Personaje personaje, int usuarioId, bool esAdmin)
+        {
+            return esAdmin || personaje.UsuarioId == usuarioId;
         }
     }
 }
