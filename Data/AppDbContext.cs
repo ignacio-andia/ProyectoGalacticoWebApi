@@ -16,6 +16,7 @@ namespace ProyectoGalacticoWebApi.Data
         public DbSet<Evento> Eventos => Set<Evento>();
         public DbSet<Mision> Misiones => Set<Mision>();
         public DbSet<CredencialPersonaje> CredencialesPersonajes => Set<CredencialPersonaje>();
+        public DbSet<Usuario> Usuarios => Set<Usuario>();
 
         // Tablas intermedias
         public DbSet<ParticipaEvento> ParticipaEventos => Set<ParticipaEvento>();
@@ -159,7 +160,25 @@ namespace ProyectoGalacticoWebApi.Data
                     .IsRequired();
             });
 
+            // Relación 1:N entre Usuario y Personaje
+            modelBuilder.Entity<Personaje>()
+                .HasOne(p => p.Usuario)
+                .WithMany(u => u.Personajes)
+                .HasForeignKey(p => p.UsuarioId)
+                .OnDelete(DeleteBehavior.SetNull);
 
+            // Configuración de Usuario
+            modelBuilder.Entity<Usuario>(e =>
+            {
+                e.Property(u => u.nombre)
+                    .IsRequired()
+                    .HasMaxLength(50);
+
+                e.Property(u => u.passwordHash).IsRequired();
+                e.Property(u => u.rol).IsRequired();
+
+                e.HasIndex(u => u.nombre).IsUnique();
+            });
         }
     }
 }
