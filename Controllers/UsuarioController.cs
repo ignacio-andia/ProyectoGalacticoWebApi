@@ -2,6 +2,7 @@
 using ProyectoGalacticoWebApi.Dtos;
 using ProyectoGalacticoWebApi.Results;
 using ProyectoGalacticoWebApi.Services.Interfaces;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace ProyectoGalacticoWebApi.Controllers
 {
@@ -61,6 +62,7 @@ namespace ProyectoGalacticoWebApi.Controllers
             return StatusCode(StatusCodes.Status201Created, resultado.Datos);
         }
 
+        [EnableRateLimiting("login")]
         [HttpPost("login")]
         [EndpointSummary("Iniciar sesion")]
         [ProducesResponseType(StatusCodes.Status200OK)]
