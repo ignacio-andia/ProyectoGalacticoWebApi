@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using ProyectoGalacticoWebApi.Dtos;
 using ProyectoGalacticoWebApi.Services.Interfaces;
+using System.Security.Claims;
 
 namespace ProyectoGalacticoWebApi.Controllers
 {
@@ -89,7 +90,8 @@ namespace ProyectoGalacticoWebApi.Controllers
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<ActionResult> CrearPersonaje(CrearPersonajeDto dto)
         {
-            var personaje = await _personajeService.CrearPersonajeAsync(dto);
+            var usuarioId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var personaje = await _personajeService.CrearPersonajeAsync(dto, usuarioId);
             return CreatedAtAction(nameof(ObtenerPersonajePorId), new { id = personaje.Id }, personaje); //Para el 221
         }
 

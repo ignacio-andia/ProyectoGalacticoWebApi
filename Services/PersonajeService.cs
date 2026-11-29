@@ -63,7 +63,7 @@ namespace ProyectoGalacticoWebApi.Services
             };
         }
 
-        public async Task<PersonajeDto> CrearPersonajeAsync(CrearPersonajeDto dto)
+        public async Task<PersonajeDto> CrearPersonajeAsync(CrearPersonajeDto dto, int usuarioId)
         {
             var personaje = new Personaje
             {
@@ -72,6 +72,7 @@ namespace ProyectoGalacticoWebApi.Services
                 Faccion = dto.Faccion!.Value,
                 Afiliacion = dto.Afiliacion,
                 Estado = EstadoPersonaje.Vivo,
+                UsuarioId = usuarioId,
                 FuerzaSensitiva = dto.FuerzaSensitiva,
                 ImagenUrl = dto.ImagenUrl
             };
