@@ -7,6 +7,8 @@ using ProyectoGalacticoWebApi.Services;
 using ProyectoGalacticoWebApi.Services.Interfaces;
 using ProyectoGalacticoWebApi.Middlewares;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using Serilog;
 
 
@@ -61,6 +63,20 @@ builder.Services.AddSwaggerGen(options =>
         sus parametros, requisitos, descripciones y respuestas HTTP.
         """
     });
+
+    options.AddSecurityDefinition("bearer", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Description = "Pega solo el token, sin escribir Bearer"
+    });
+
+    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference("bearer", document)] = []
+    });
+
 });
 
 builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
@@ -91,6 +107,32 @@ builder.Services.AddRateLimiter( options => // Riesgo 5
     });
 });
 
+// -- JWT
+var jwtClave = builder.Configuration["Jwt:Clave"]
+    ?? throw new InvalidOperationException("Falta el secreto Jwt:Clave");
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = builder.Configuration["Jwt:Emisor"],
+
+            ValidateAudience = true,
+            ValidAudience = builder.Configuration["Jwt:Audiencia"],
+
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromMinutes(1),
+
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Convert.FromBase64String(jwtClave))
+        };
+    });
+
+builder.Services.AddAuthorization();
+
+// --
 
 var app = builder.Build();
 
@@ -108,6 +150,7 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseMiddleware<ContextoPeticionMiddleware>();
 app.UseRateLimiter(); // Riesgo 5
+app.UseAuthentication(); //quien eres?
 app.UseAuthorization();
 app.MapControllers();
 
