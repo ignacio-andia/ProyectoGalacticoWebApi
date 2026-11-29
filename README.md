@@ -141,6 +141,8 @@ El hash del codigo de acceso nunca se incluye en las respuestas de la API.
 | AES-GCM                          | Cifrado de informacion sensible                        |
 | PasswordHasher                   | Hash de codigos de acceso                              |
 | Secret Manager                   | Almacenamiento local de secretos durante el desarrollo |
+| JWT Bearer                       | Autenticacion mediante tokens                          |
+| Serilog                          | Registro de eventos                                    |
 
 ---
 
@@ -220,6 +222,7 @@ El sistema cuenta con las siguientes entidades principales:
 | Mision              | Almacena las misiones disponibles y sus resultados.   |
 | ParticipaMision     | Relaciona personajes con misiones.                    |
 | CredencialPersonaje | Almacena las credenciales asociadas a cada personaje. |
+| Usuario             | Cuenta de acceso con nombre, contraseña (hash) y rol. |
 
 ### Relaciones
 
@@ -227,6 +230,7 @@ El sistema cuenta con las siguientes entidades principales:
 - Personaje - CredencialPersonaje: relacion uno a uno (1:1).
 - Personaje - Evento: relacion muchos a muchos (N) mediante ParticipaEvento.
 - Personaje - Mision: relacion muchos a muchos (N) mediante ParticipaMision.
+- Usuario - Personaje: relacion uno a muchos (1:N). El personaje puede no tener dueño.
 
 Las relaciones y restricciones se configuran mediante `AppDbContext`.
 
@@ -234,20 +238,15 @@ Las relaciones y restricciones se configuran mediante `AppDbContext`.
 
 ## 5. Requisitos previos
 
-Para ejecutar el proyecto se necesita:
-
-- Windows, Linux o macOS.
 - .NET SDK 10.
-- MySQL Server 8.0 o compatible.
+- MySQL Server 8.0 o compatible, iniciado.
 - MySQL Workbench u otra herramienta para administrar MySQL.
 - Git.
-- Un editor compatible con C#, como Visual Studio o Visual Studio Code.
+- PowerShell (para los comandos de esta guia).
 
-Tambien se necesita el comando `dotnet ef` para administrar las migraciones de Entity Framework Core.
+Instalar la herramienta de Entity Framework Core:
 
-Si no esta instalado, se puede instalar mediante:
-
-```bash
+```powershell
 dotnet tool install --global dotnet-ef
 ```
 
@@ -255,41 +254,33 @@ dotnet tool install --global dotnet-ef
 
 ## 6. Instalacion y configuracion
 
-### 6.1. Clonar el repositorio
+Seguir los pasos en orden.
 
-Clonar el repositorio desde GitHub:
+### 6.1. Clonar y restaurar
 
-```bash
-git clone <URL_DEL_REPOSITORIO>
+```powershell
+git clone https://github.com/ignacio-andia/ProyectoGalacticoWebApi.git
 ```
 
-Ingresar a la carpeta del proyecto:
-
-```bash
+```powershell
 cd ProyectoGalacticoWebApi
 ```
 
-### 6.2. Restaurar dependencias
-
-Ejecutar:
-
-```bash
+```powershell
 dotnet restore
 ```
 
-Esto descarga las dependencias necesarias definidas en el archivo `.csproj`.
+Todos los comandos siguientes se ejecutan en la carpeta que contiene el archivo `.csproj`.
 
-### 6.3. Crear la base de datos y el usuario MySQL
+### 6.2. Crear la base de datos y el usuario MySQL
 
-Antes de iniciar la API, se debe crear la base de datos y el usuario que utilizara la aplicacion.
-
-Ejecutar el siguiente script desde MySQL Workbench:
+Ejecutar en MySQL Workbench, reemplazando `<CONTRASENA_BD>`:
 
 ```sql
 CREATE DATABASE catalogo_galactico_db CHARACTER SET utf8mb4;
 
 CREATE USER 'galactico_user'@'localhost'
-IDENTIFIED BY '<CONTRASENA_SEGURA>';
+IDENTIFIED BY '<CONTRASENA_BD>';
 
 GRANT ALL PRIVILEGES ON catalogo_galactico_db.*
 TO 'galactico_user'@'localhost';
@@ -297,237 +288,135 @@ TO 'galactico_user'@'localhost';
 FLUSH PRIVILEGES;
 ```
 
-Reemplazar `<CONTRASENA_SEGURA>` por una contrasena propia.
+### 6.3. Configurar los secretos
 
-Este usuario tendra permisos sobre la base de datos `catalogo_galactico_db`.
+Los secretos no vienen en el repositorio: hay que crearlos en cada computadora. Configurar **todos** antes de aplicar las migraciones.
 
-**Importante:** no utilizar la contrasena del ejemplo ni guardar credenciales reales dentro del repositorio.
-
-### 6.4. Configurar Secret Manager
-
-El proyecto utiliza Secret Manager para almacenar informacion sensible fuera de los archivos versionados.
-
-Se deben configurar dos valores:
-
-- `ConnectionStrings:DefaultConnection`
-- `Cifrado:Clave`
-
-Primero, ingresar a la carpeta donde se encuentra el archivo `.csproj`.
-
-Si el proyecto no tiene inicializado User Secrets, ejecutar:
-
-```bash
-dotnet user-secrets init
-```
-
-Configurar la cadena de conexion:
-
-```bash
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Port=3306;Database=catalogo_galactico_db;User=galactico_user;Password=<CONTRASENA_SEGURA>;"
-```
-
-Reemplazar `<CONTRASENA_SEGURA>` por la misma contrasena utilizada al crear el usuario MySQL.
-
-#### Generar la clave de cifrado
-
-El servicio AES-GCM necesita una clave de 256 bits, equivalente a 32 bytes.
-
-En PowerShell se puede generar una clave aleatoria mediante:
+Conexion a la base de datos:
 
 ```powershell
-$bytes = New-Object byte[] 32
-$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-$rng.GetBytes($bytes)
-$clave = [Convert]::ToBase64String($bytes)
-$rng.Dispose()
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Port=3306;Database=catalogo_galactico_db;User=galactico_user;Password=<CONTRASENA_BD>;"
 ```
 
-Guardar la clave generada en Secret Manager: (se aplica en la carpeta del proyecto)
+Crear la funcion que genera claves aleatorias de 32 bytes:
 
 ```powershell
-dotnet user-secrets set "Cifrado:Clave" $clave
+function New-ClaveBase64 { $b = New-Object byte[] 32; $r = [System.Security.Cryptography.RandomNumberGenerator]::Create(); $r.GetBytes($b); $r.Dispose(); [Convert]::ToBase64String($b) }
 ```
 
-La clave generada debe mantenerse privada y no debe incluirse en el repositorio.
+Clave de cifrado de las credenciales:
 
-**Importante:** si se pierde o cambia la clave despues de cifrar informacion, los datos existentes no podran descifrarse con la nueva clave.
-
-Para comprobar que los secretos fueron configurados:
-
-```bash
-dotnet user-secrets list
+```powershell
+dotnet user-secrets set "Cifrado:Clave" (New-ClaveBase64)
 ```
 
-No compartir la salida de este comando, ya que contiene los valores almacenados.
+Clave de firma de los tokens (distinta de la anterior):
+
+```powershell
+dotnet user-secrets set "Jwt:Clave" (New-ClaveBase64)
+```
+
+Administrador inicial:
+
+```powershell
+dotnet user-secrets set "Admin:NombreUsuario" "admin"
+```
+
+```powershell
+dotnet user-secrets set "Admin:Password" "<CONTRASENA_ADMIN>"
+```
+
+**Importante:** no compartir estos valores. Si se cambia `Cifrado:Clave`, los datos ya cifrados no podran descifrarse.
 
 ---
 
 ## 7. Migraciones de Entity Framework Core
 
-El proyecto utiliza migraciones para crear y evolucionar el esquema de la base de datos.
+Crear las tablas:
 
-Las migraciones incluidas son:
-
-| Migracion                     | Descripcion                                                       |
-| ----------------------------- | ----------------------------------------------------------------- |
-| Inicial                       | Creacion inicial de las entidades principales.                    |
-| PermitirResultadoNulo         | Permite resultados nulos en los eventos.                          |
-| AgregarSistemaMisiones        | Incorpora el sistema de misiones y las monedas de los personajes. |
-| AgregarCredencialesPersonajes | Incorpora las credenciales y su relacion con personajes.          |
-
-Para aplicar todas las migraciones pendientes y actualizar la base de datos:
-
-```bash
+```powershell
 dotnet ef database update
 ```
 
-Este comando utiliza la cadena de conexion configurada en Secret Manager.
-
-### Comandos utiles
-
-Consultar las migraciones existentes:
-
-```bash
-dotnet ef migrations list
-```
-
-Crear una nueva migracion despues de modificar los modelos:
-
-```bash
-dotnet ef migrations add NombreDeLaMigracion
-```
-
-Aplicar los cambios a la base de datos:
-
-```bash
-dotnet ef database update
-```
-
-Las migraciones existentes forman parte del repositorio y no necesitan generarse nuevamente al clonar el proyecto.
+Las migraciones ya estan en el repositorio: no hay que generarlas de nuevo.
 
 ---
 
-### 7.1 Crear el administrador inicial
-
-La API crea un administrador al arrancar si todavía no existe ninguno.
-
-Antes de ejecutar la API por primera vez:
-
-1. Aplicar las migraciones:
-
-```powershell
-dotnet ef database update
-```
-
-2. Configurar los datos del administrador en la carpeta del proyecto, reemplazando `<CONTRASENA_SEGURA>` por una contraseña propia:
-
-```powershell
-dotnet user-secrets set "Admin:NombreUsuario" "admin"
-dotnet user-secrets set "Admin:Password" "<CONTRASENA_SEGURA>"
-```
-
-3. Ejecutar la API:
-
-```powershell
-dotnet run
-```
-
-La contraseña se guarda en la base de datos como hash y no debe incluirse en el repositorio.
-
-**Notas:**
-
-- Si los datos se configuran con la API ya iniciada, hay que reiniciarla.
-- Si ya existe un administrador, cambiar estos valores no modifica la cuenta.
-
-
 ## 8. Ejecucion del proyecto
 
-Una vez configurada la base de datos y los secretos, ingresar a la carpeta del proyecto y ejecutar:
-
-```bash
-dotnet build
-```
-
-Si la compilacion termina correctamente, iniciar la API:
-
-```bash
-dotnet run
-```
-
-Para iniciar utilizando el perfil HTTP configurado en el proyecto:
-
-```bash
+```powershell
 dotnet run --launch-profile http
 ```
 
-La API quedara disponible en la direccion configurada en `Properties/launchSettings.json`.
-
-### Acceso a Swagger
-
-Con el perfil HTTP configurado actualmente:
+Abrir Swagger en:
 
 ```text
 http://localhost:5126/swagger
 ```
 
-Desde Swagger se pueden consultar y probar los endpoints disponibles. (Puede cambiar el puerto)
+Al arrancar, la API crea el administrador si todavia no existe ninguno. Si ya existe, cambiar los secretos `Admin` no modifica la cuenta.
+
+### 8.1. Iniciar sesion en Swagger
+
+1. Administrador: usar `POST /api/Usuario/login` con `nombre` y `password` configurados.
+2. Usuario comun: registrarse en `POST /api/Usuario/registro` (campos `nombre` y `paswordHash`, donde se escribe la contraseña) y luego iniciar sesion.
+3. Copiar solo el valor de `token`, sin comillas.
+4. Pulsar **Authorize**, pegarlo y confirmar. No escribir la palabra `Bearer`.
+
+Para cambiar de usuario, pulsar **Logout** en Authorize y pegar el otro token.
+
+### 8.2. Problemas comunes
+
+| Mensaje o sintoma | Solucion |
+| --- | --- |
+| `Falta el secreto ...` o falta la cadena de conexion | Revisar el paso 6.3 |
+| `Table ... doesn't exist` | Ejecutar `dotnet ef database update` |
+| Error de `caching_sha2_password` | En desarrollo local, agregar `AllowPublicKeyRetrieval=True;` a la cadena de conexion |
+| No se puede iniciar sesion como admin | Configurar los secretos `Admin` y reiniciar la API |
+| 401 | Falta el token o ya vencio: iniciar sesion de nuevo |
+| 403 | El usuario no tiene permiso para esa operacion |
+| 429 | Esperar un minuto |
 
 ---
 
-## 9. Documentacion de endpoints
+
+## 9. Documentacion de endpoints y permisos
 
 La API cuenta con documentacion generada mediante Swagger.
 
-Los controladores estan organizados por modulo:
-
 | Controlador              | Ruta base             |
 | ------------------------ | --------------------- |
+| UsuarioController        | `/api/Usuario`        |
 | PersonajeController      | `/api/Personaje`      |
 | CardsPersonajeController | `/api/CardsPersonaje` |
 | EventoController         | `/api/Evento`         |
 | MisionController         | `/api/Mision`         |
 | CredencialController     | `/api/Credencial`     |
 
-Cada operacion documenta su funcionamiento, parametros, requisitos y posibles respuestas HTTP.
+| Operacion | Sin sesion | Usuario | Admin |
+| --- | --- | --- | --- |
+| Registro y login | Si | Si | Si |
+| Consultas (excepto credenciales) | No | Si | Si |
+| Crear personajes | No | Si | Si |
+| Credenciales | No | Solo las propias | Todas |
+| Demas operaciones de escritura | No | No | Si |
 
 ---
 
 ## 10. Seguridad y proteccion de datos
 
-El proyecto implementa mecanismos de proteccion para la informacion sensible.
+- **Autenticacion:** tokens JWT firmados con HMAC-SHA256, validos 60 minutos.
+- **Autorizacion:** roles `Usuario` y `Admin`; las credenciales solo las gestiona el dueño o un admin.
+- **Contraseñas y codigos de acceso:** almacenados como hash con `PasswordHasher`.
+- **Canal de comunicacion:** cifrado con AES-GCM (clave de 256 bits).
+- **Limite de peticiones:** 100 por minuto por IP; 5 por minuto en el login.
+- **CORS:** solo los origenes de `Cors:Origenes` en `appsettings.json`. Se puede cambiar con la variable de entorno `Cors__Origenes__0`.
+- **Secretos:** se guardan con Secret Manager y no deben subirse a GitHub.
 
-### Hash de codigos de acceso
+### Limitaciones
 
-Los codigos de acceso de las credenciales se procesan mediante `PasswordHasher`.
-
-El valor original no se almacena directamente en MySQL. En su lugar, se guarda el resultado del proceso de hash.
-
-El hash tampoco se devuelve mediante los DTOs de respuesta.
-
-### Cifrado de informacion sensible
-
-El canal de comunicacion de las credenciales se cifra mediante AES-GCM.
-
-La implementacion utiliza:
-
-- Clave de 256 bits.
-- Nonce aleatorio de 12 bytes.
-- Tag de autenticacion de 16 bytes.
-- Almacenamiento del resultado codificado en Base64.
-
-Al consultar las credenciales, el servicio descifra el canal antes de devolverlo mediante la API.
-
-### Gestion de secretos
-
-La cadena de conexion y la clave de cifrado se almacenan mediante Secret Manager durante el desarrollo.
-
-Estos valores no deben guardarse en archivos versionados ni publicarse en GitHub.
-
-### Limitaciones de seguridad
-
-El proyecto no implementa autenticacion de usuarios ni autorizacion mediante JWT.
-
-Por lo tanto, los endpoints no cuentan con un mecanismo de autenticacion para controlar quien puede realizar las operaciones. La proteccion implementada se concentra en el almacenamiento de los datos sensibles.
+- Los listados no tienen paginacion.
+- El limite por IP aun no esta adaptado para funcionar detras de un proxy.
 
 ---
 

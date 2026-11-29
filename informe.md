@@ -46,6 +46,27 @@ La API no cuenta con mecanismos suficientes para limitar la cantidad de solicitu
 
 
 # Correciones/cambios
+
+### Riesgo 1
+**Estado:** Corregido
+
+- El recurso con dueño elegido son las **credenciales** de un personaje.
+- Al crear un personaje, la API guarda como dueño al usuario del token.
+- Solo el dueño o un administrador puede crear o consultar sus credenciales; los demás reciben `403`.
+- Un personaje sin dueño solo es accesible para el administrador.
+- Editar, eliminar y cambiar el estado de personajes y cards quedó restringido al administrador.
+
+### Riesgo 2
+**Estado:** Corregido
+
+| Acceso | Operaciones |
+|---|---|
+| Público | Registro y login |
+| Usuario con sesión | Consultas y creación de personajes |
+| Dueño o administrador | Credenciales |
+| Solo administrador | Cards, eventos, misiones y modificación de personajes |
+
+
 ### Riesgo 3
 | Problema | Cambio | Archivos |
 |---|---|---|
@@ -57,7 +78,6 @@ La API no cuenta con mecanismos suficientes para limitar la cantidad de solicitu
 | La fecha de los eventos no tenía rango | Rango entre -100 000 y 100 000, al crear y actualizar | `CrearEventoDto`, `ActualizarEventoDto` |
 | La descripción del evento permitía 1000 caracteres, pero la base de datos admite 500 | Se redujo el límite a 500 | `CrearEventoDto`, `ActualizarEventoDto` |
 | Al iniciar una misión, los personajes muertos sumaban poder y podían revivir o recibir monedas | Al iniciar, solo participan los personajes con estado Vivo. Si no queda ninguno, se rechaza la operación | `MisionService` |
-
 
 
 ### Riesgo 5 
@@ -88,8 +108,38 @@ Se redujo temporalmente el límite a 5 peticiones por minuto y se probó desde S
 El límite se aplica por IP, por lo que usuarios de una misma red comparten contador y no protege contra ataques distribuidos desde muchas IPs.
 
 
+# Autenticación y autorización
 
-**Importante:** El punto 3 de la parte 1 se Ejecutara Despues de aplicar JWT instruido en la Parte 2
+- Las contraseñas de usuario se guardan como hash con `PasswordHasher`.
+- El login devuelve un token JWT con el identificador, nombre y rol, válido 60 minutos.
+- La API valida emisor, audiencia, vencimiento y firma del token.
+- El registro siempre asigna el rol `Usuario`. El administrador se crea al arrancar a partir de los secretos.
+
+## CORS
+
+Solo se aceptan desde el navegador los orígenes indicados en `Cors:Origenes`. En Docker o Render se configura con la variable `Cors__Origenes__0`.
+
+| Prueba | Resultado esperado | Resultado obtenido |
+|---|---|---|
+| Preflight desde `http://localhost:5173` | Incluye `Access-Control-Allow-Origin` | |
+| Preflight desde `http://otro-sitio.com` | No incluye la cabecera | |
+| Docker | Solo el origen configurado | Pendiente |
+| Render | Solo el origen configurado | Pendiente |
+
+## Respuestas según el token
+
+"A" es el dueño del personaje y "B" otro usuario. El id `9999` no existe.
+
+| Petición | Sin token | Usuario común | Administrador |
+|---|---|---|---|
+| `GET /api/Personaje` | 401 | 200 | 200 |
+| `POST /api/Personaje` (datos válidos) | 401 | 201 | 201 |
+| `POST /api/CardsPersonaje` con `{}` | 401 | 403 | 400 |
+| `DELETE /api/Personaje/9999` | 401 | 403 | 404 |
+| `DELETE /api/Evento/9999/participante/9999` | 401 | 403 | 404 |
+| `POST /api/Mision/9999/iniciar` | 401 | 403 | 404 |
+| `GET /api/Credencial/{id de un personaje de A}` con credencial | 401 | A: 200 / B: 403 | 200 |
+
 
 
 
