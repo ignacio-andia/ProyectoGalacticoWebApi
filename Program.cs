@@ -146,6 +146,16 @@ builder.Services.AddAuthorization();
 
 // --
 
+var origenesPermitidos = builder.Configuration.GetSection("Cors:Origenes").Get<string[]>() ?? [];
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("OrigenesConfigurados", policy =>
+        policy.WithOrigins(origenesPermitidos)
+              .AllowAnyHeader()
+              .AllowAnyMethod());
+});
+
 var app = builder.Build();
 
 await SembradorAdmin.SembrarAsync(app.Services);
@@ -161,6 +171,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseMiddleware<ContextoPeticionMiddleware>();
+app.UseCors("OrigenesConfigurados");
 app.UseRateLimiter(); // Riesgo 5
 app.UseAuthentication(); //quien eres?
 app.UseAuthorization();

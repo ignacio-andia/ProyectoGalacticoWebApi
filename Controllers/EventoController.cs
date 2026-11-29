@@ -194,7 +194,7 @@ namespace ProyectoGalacticoWebApi.Controllers
             return NoContent();
         }
 
-        [Authorize]
+        [Authorize(Roles = "Admin")]
         [HttpDelete("{eventoId:int}/participante/{personajeId:int}")]
         [EndpointSummary("Quitar un participante de un evento")]
         [EndpointDescription("""
