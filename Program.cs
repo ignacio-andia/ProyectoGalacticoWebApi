@@ -160,6 +160,8 @@ var app = builder.Build();
 
 await SembradorAdmin.SembrarAsync(app.Services);
 
+app.UseMiddleware<ContextoPeticionMiddleware>(); 
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
