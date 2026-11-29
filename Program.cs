@@ -6,6 +6,7 @@ using ProyectoGalacticoWebApi.Models;
 using ProyectoGalacticoWebApi.Services;
 using ProyectoGalacticoWebApi.Services.Interfaces;
 using ProyectoGalacticoWebApi.Middlewares;
+using System.Threading.RateLimiting;
 using Serilog;
 
 
@@ -71,6 +72,23 @@ builder.Services.AddScoped<ICredencialService, CredencialService>();
 
 builder.Services.AddSingleton<ICifradoService, CifradoService>();
 
+
+builder.Services.AddRateLimiter( options => // Riesgo 5
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+    {
+        var ip = context.Connection.RemoteIpAddress?.ToString() ?? "Desconocido";
+        return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 100, // limite de peticiones (noramlamte serian mas, pero por ahora mantedremos 5 para pruebas en swager y postman)
+            Window = TimeSpan.FromMinutes(1), // cada minuto
+            QueueLimit = 0  // sin fila de espera: Rechazada de inmediato
+        });
+    });
+});
+
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
@@ -84,6 +102,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseMiddleware<ContextoPeticionMiddleware>();
+app.UseRateLimiter(); // Riesgo 5
 app.UseAuthorization();
 app.MapControllers();
 
