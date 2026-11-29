@@ -5,7 +5,8 @@
         Success,
         NotFound,
         Conflict,
-        BadRequest
+        BadRequest,
+        Forbidden
     }
 
     public class ResultadoOperacion<T>
