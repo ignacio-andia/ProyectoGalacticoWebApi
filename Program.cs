@@ -63,6 +63,7 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
+builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 builder.Services.AddScoped<IPersonajeService, PersonajeService>();
 builder.Services.AddScoped<ICardsPersonajeService, CardsPersonajeService>();
 builder.Services.AddScoped<IEventoService, EventoService>();
@@ -90,6 +91,8 @@ builder.Services.AddRateLimiter( options => // Riesgo 5
 
 
 var app = builder.Build();
+
+await SembradorAdmin.SembrarAsync(app.Services);
 
 if (app.Environment.IsDevelopment())
 {
