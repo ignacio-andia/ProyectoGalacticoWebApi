@@ -60,5 +60,23 @@ namespace ProyectoGalacticoWebApi.Controllers
 
             return StatusCode(StatusCodes.Status201Created, resultado.Datos);
         }
+
+        [HttpPost("login")]
+        [EndpointSummary("Iniciar sesion")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> Login(LoginDto dto)
+        {
+            var respuesta = await _usuarioService.LoginAsync(dto);
+
+            if (respuesta is null)
+            {
+                return Unauthorized("Nombre de usuario o contraseña incorrectos");
+            }
+
+            return Ok(respuesta);
+        }
+
     }
 }
