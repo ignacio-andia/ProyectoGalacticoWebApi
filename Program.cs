@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
@@ -159,10 +160,38 @@ builder.Services.AddCors(options =>
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ManejadorGlobalExcepciones>();
 
+// -- Docker y Render
+builder.Services.AddHealthChecks();
+
+var saltosProxy = builder.Configuration.GetValue<int>("Proxy:Saltos");
+
+if (saltosProxy > 0)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.ForwardLimit = saltosProxy;
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+    });
+}
+
 var app = builder.Build();
+
+if (saltosProxy > 0)
+{
+    app.UseForwardedHeaders(); // recupera la IP real del cliente
+}
+
+if (app.Configuration.GetValue<bool>("BaseDatos:MigrarAlIniciar"))
+{
+    using var scope = app.Services.CreateScope();
+    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+}
 
 await SembradorAdmin.SembrarAsync(app.Services);
 
+app.UseHealthChecks("/health"); // responde antes de los logs y los limites
 
 if (app.Environment.IsDevelopment())
 {
@@ -176,13 +205,16 @@ if (app.Environment.IsDevelopment())
 app.UseMiddleware<ContextoPeticionMiddleware>();
 app.UseExceptionHandler();                       // atrapa los errores
 
-app.UseHttpsRedirection();
+if (app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
+
 app.UseCors("OrigenesConfigurados");
 app.UseRateLimiter(); // Riesgo 5
 app.UseAuthentication(); //quien eres?
 app.UseAuthorization();
 app.MapControllers();
-
 
 app.Run();
 
