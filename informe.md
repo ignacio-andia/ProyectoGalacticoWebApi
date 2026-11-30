@@ -80,33 +80,31 @@ La API no cuenta con mecanismos suficientes para limitar la cantidad de solicitu
 | Al iniciar una misión, los personajes muertos sumaban poder y podían revivir o recibir monedas | Al iniciar, solo participan los personajes con estado Vivo. Si no queda ninguno, se rechaza la operación | `MisionService` |
 
 
-### Riesgo 5 
+### Riesgo 5
 **Estado:** Corregido
 
 #### Cambios realizados
 
 Se configuró en `Program.cs` el middleware de Rate Limiting incluido en ASP.NET Core:
 
-- Límite general aplicado a los endpoints de la API.
-- Contador independiente por dirección IP.
-- Ventana fija de 1 minuto con un máximo de 100 peticiones.
-- Sin cola de espera (`QueueLimit = 0`).
-- Al superar el límite se responde `429 Too Many Requests`.
+- Límite de login: 5 intentos por minuto por dirección IP.
+- Límite general: 100 peticiones por minuto por dirección IP.
+- Ventana fija sin cola de espera (`QueueLimit = 0`).
+- Al superar un límite se responde `429 Too Many Requests`.
 
 #### Pruebas
 
-Se redujo temporalmente el límite a 5 peticiones por minuto y se probó desde Swagger.
+Se enviaron intentos de login con credenciales incorrectas desde PowerShell.
 
 | Prueba | Resultado esperado | Resultado obtenido |
 |---|---|---|
-| Peticiones 1 a 5 en el mismo minuto | Respuesta normal | |
-| Petición 6 en el mismo minuto | 429 Too Many Requests | |
-| Nueva petición pasado un minuto | Respuesta normal | |
+| Intentos 1 a 5 en el mismo minuto | 401 | 401 |
+| Intento 6 en el mismo minuto | 429 | 429 |
+| Nuevo intento pasado un minuto | 401 | 401 |
 
 #### Limitaciones
 
-El límite se aplica por IP, por lo que usuarios de una misma red comparten contador y no protege contra ataques distribuidos desde muchas IPs.
-
+El límite se aplica por IP, por lo que los usuarios de una misma red comparten contador y no protege contra ataques distribuidos desde muchas IPs.
 
 # Autenticación y autorización
 
@@ -121,8 +119,8 @@ Solo se aceptan desde el navegador los orígenes indicados en `Cors:Origenes`. E
 
 | Prueba | Resultado esperado | Resultado obtenido |
 |---|---|---|
-| Preflight desde `http://localhost:5173` | Incluye `Access-Control-Allow-Origin` | |
-| Preflight desde `http://otro-sitio.com` | No incluye la cabecera | |
+| Preflight desde `http://localhost:5173` | Incluye `Access-Control-Allow-Origin` | 204 con la cabecera |
+| Preflight desde `http://otro-sitio.com` | No incluye la cabecera | 204 sin la cabecera |
 | Docker | Solo el origen configurado | Pendiente |
 | Render | Solo el origen configurado | Pendiente |
 
@@ -141,25 +139,54 @@ Solo se aceptan desde el navegador los orígenes indicados en `Cors:Origenes`. E
 | `GET /api/Credencial/{id de un personaje de A}` con credencial | 401 | A: 200 / B: 403 | 200 |
 
 
+# Logs y errores
 
+- Serilog escribe en consola y en `logs/backoffice-AAAAMMDD.log`, con un archivo por día y un máximo de 30 archivos. La carpeta `logs/` está en `.gitignore`.
+- Un middleware asigna un identificador a cada petición, registra la huella del cliente, el usuario, el estado y el tiempo de respuesta.
+- Un manejador global responde los errores con `ProblemDetails`, sin la traza. El detalle completo queda solo en el log.
+- Cada respuesta 403 se registra como `Warning` indicando el recurso solicitado.
+- La creación, consulta e intentos denegados sobre credenciales dejan un registro de auditoría. No se registran contraseñas, tokens, códigos de acceso ni canales.
 
+## Fragmento de una petición completa
 
+El usuario 2 intenta consultar la credencial de un personaje del usuario 1.
 
+```text
+2026-11-29 20:08:14.170 -04:00 WRN cid=6b3b0a40308b4941b2dbfdda54b66c21 ip=127.0.0.1 ua=[Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:161.0) Gecko/20100101 Firefox/161.0] huella=a318f8a9a8691f60 Auditoria: usuario 2 intento CONSULTAR la credencial del personaje 12, que pertenece al usuario 1
+2026-11-29 20:08:14.173 -04:00 WRN cid=6b3b0a40308b4941b2dbfdda54b66c21 ip=127.0.0.1 ua=[Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:161.0) Gecko/20100101 Firefox/161.0] huella=a318f8a9a8691f60 Acceso denegado (403) al recurso GET /api/Credencial/12. Usuario: 2, rol: Usuario
+2026-11-29 20:08:14.175 -04:00 WRN cid=6b3b0a40308b4941b2dbfdda54b66c21 ip=127.0.0.1 ua=[Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:161.0) Gecko/20100101 Firefox/161.0] huella=a318f8a9a8691f60 HTTP GET /api/Credencial/12 respondio 403 en 15 ms. Usuario: 2, rol: Usuario
+```
 
+| Dato | Ejemplo | Significado |
+|---|---|---|
+| Fecha y hora | `2026-11-29 20:08:14.170` | Momento del evento, con milisegundos |
+| Zona horaria | `-04:00` | Diferencia respecto a UTC |
+| Nivel | `WRN` | Advertencia: algo que conviene revisar |
+| `cid` | `6b3b0a40...` | Identificador de la petición; une las tres líneas y se devuelve en la cabecera `X-Correlation-Id` |
+| `ip` | `127.0.0.1` | Dirección del cliente (aquí, la misma computadora) |
+| `ua` | `Mozilla/5.0 ... Firefox/161.0` | Navegador y sistema que declara el cliente |
+| `huella` | `a318f8a9a8691f60` | Primeros 16 caracteres del SHA-256 de IP y navegador. Ayuda a relacionar peticiones, pero no prueba la identidad |
+| Línea 1 | `Auditoria: ... pertenece al usuario 1` | Qué intentó hacer, sobre qué personaje y quién es el dueño |
+| Línea 2 | `Acceso denegado (403)` | Recurso solicitado y rechazado |
+| Método y ruta | `GET /api/Credencial/12` | Operación y recurso |
+| Estado | `403` | Autenticado, pero sin permiso |
+| Duración | `15 ms` | Tiempo de respuesta |
+| Usuario y rol | `2`, `Usuario` | Identidad obtenida del token |
 
+## Manejo de errores
 
+Se provocó una excepción con una ruta temporal, eliminada después. El cliente recibió:
 
+```json
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.6.1",
+  "title": "Ocurrio un error interno",
+  "status": 500,
+  "instance": "/prueba-error",
+  "correlationId": "85aa4e79bac246be9923fde37821255b",
+  "traceId": "00-b1ab30e4994ff0fd7677e995a003217e-2568855cb9fb6cc1-02"
+}
+```
 
-
-
-
-
-
-
-
-
-
-
-
-
+En el log, con el mismo identificador, quedaron la excepción `System.InvalidOperationException` con su traza y el resumen `respondio 500`.
 

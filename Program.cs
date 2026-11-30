@@ -156,11 +156,13 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod());
 });
 
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ManejadorGlobalExcepciones>();
+
 var app = builder.Build();
 
 await SembradorAdmin.SembrarAsync(app.Services);
 
-app.UseMiddleware<ContextoPeticionMiddleware>(); 
 
 if (app.Environment.IsDevelopment())
 {
@@ -171,8 +173,10 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseHttpsRedirection();
 app.UseMiddleware<ContextoPeticionMiddleware>();
+app.UseExceptionHandler();                       // atrapa los errores
+
+app.UseHttpsRedirection();
 app.UseCors("OrigenesConfigurados");
 app.UseRateLimiter(); // Riesgo 5
 app.UseAuthentication(); //quien eres?
