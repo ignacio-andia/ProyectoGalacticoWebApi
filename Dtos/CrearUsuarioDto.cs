@@ -9,7 +9,7 @@ namespace ProyectoGalacticoWebApi.Dtos
         [StringLength(50)]
         public string nombre { get; set; } = string.Empty;
         [Required]
-        [StringLength(70)]
+        [StringLength(70, MinimumLength = 8)]
         public string paswordHash { get; set; } = string.Empty;
     }
 }

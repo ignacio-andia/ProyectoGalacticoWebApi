@@ -183,13 +183,20 @@ if (saltosProxy > 0)
     app.UseForwardedHeaders(); // recupera la IP real del cliente
 }
 
-if (app.Configuration.GetValue<bool>("BaseDatos:MigrarAlIniciar"))
+try
 {
-    using var scope = app.Services.CreateScope();
-    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
-}
+    if (app.Configuration.GetValue<bool>("BaseDatos:MigrarAlIniciar"))
+    {
+        using var scope = app.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+    }
 
-await SembradorAdmin.SembrarAsync(app.Services);
+    await SembradorAdmin.SembrarAsync(app.Services);
+}
+catch (Exception ex)
+{
+    app.Logger.LogError(ex, "No se pudo preparar la base de datos. La API continua sin ella");
+}
 
 app.UseHealthChecks("/health"); // responde antes de los logs y los limites
 

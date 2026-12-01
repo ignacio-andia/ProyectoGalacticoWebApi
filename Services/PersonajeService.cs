@@ -35,7 +35,8 @@ namespace ProyectoGalacticoWebApi.Services
                 Afiliacion = p.Afiliacion,
                 Estado = p.Estado?.ToString(),
                 FuerzaSensitiva = p.FuerzaSensitiva,
-                ImagenUrl = p.ImagenUrl
+                ImagenUrl = p.ImagenUrl,
+                Monedas = p.Monedas
             });
         }
 
@@ -59,7 +60,8 @@ namespace ProyectoGalacticoWebApi.Services
                 Afiliacion = personaje.Afiliacion,
                 Estado = personaje.Estado?.ToString(),
                 FuerzaSensitiva = personaje.FuerzaSensitiva,
-                ImagenUrl = personaje.ImagenUrl
+                ImagenUrl = personaje.ImagenUrl,
+                Monedas = personaje.Monedas
             };
         }
 
@@ -74,7 +76,8 @@ namespace ProyectoGalacticoWebApi.Services
                 Estado = EstadoPersonaje.Vivo,
                 UsuarioId = usuarioId,
                 FuerzaSensitiva = dto.FuerzaSensitiva,
-                ImagenUrl = dto.ImagenUrl
+                ImagenUrl = dto.ImagenUrl,
+                Monedas = 0, // todo personaje empieza sin monedas
             };
 
             _context.Personajes.Add(personaje);
@@ -91,7 +94,8 @@ namespace ProyectoGalacticoWebApi.Services
                 Afiliacion = personaje.Afiliacion,
                 Estado = personaje.Estado?.ToString(),
                 FuerzaSensitiva = personaje.FuerzaSensitiva,
-                ImagenUrl = personaje.ImagenUrl
+                ImagenUrl = personaje.ImagenUrl,
+                Monedas = personaje.Monedas
             };
         }
 

@@ -143,6 +143,14 @@ namespace ProyectoGalacticoWebApi.Services
                 return ResultadoOperacion<bool>.Error(TipoResultado.NotFound, "El evento no existe");
             }
 
+            var yaSimulado = await _context.Eventos.AsNoTracking().AnyAsync(e => e.Id == eventoId && e.Resultado != null);
+
+            if (yaSimulado)
+            {
+                return ResultadoOperacion<bool>.Error(TipoResultado.Conflict, "El evento ya fue simulado: no se pueden cambiar sus participantes");
+            }
+
+
             if (personaje.Estado == EstadoPersonaje.Muerto)
             {
                 _logger.LogWarning("No se pudo inscribir al personaje {PersonajeId}. El personaje esta muerto", personajeId);
@@ -193,6 +201,13 @@ namespace ProyectoGalacticoWebApi.Services
                 return ResultadoOperacion<bool>.Error(TipoResultado.NotFound, "Noexiste Evento");
             }
 
+            var yaSimulado = await _context.Eventos.AsNoTracking().AnyAsync(e => e.Id == eventoId && e.Resultado != null);
+
+            if (yaSimulado)
+            {
+                return ResultadoOperacion<bool>.Error(TipoResultado.Conflict, "El evento ya fue simulado: no se pueden cambiar sus participantes");
+            }
+
             var Relacion = await _context.ParticipaEventos.FirstOrDefaultAsync(y => y.IdPersonaje == personajeId && y.IdEvento == eventoId);
 
             if (Relacion is null)
@@ -229,7 +244,8 @@ namespace ProyectoGalacticoWebApi.Services
                 Afiliacion = pe.Personaje.Afiliacion,
                 Estado = pe.Personaje.Estado.ToString(),
                 FuerzaSensitiva = pe.Personaje.FuerzaSensitiva,
-                ImagenUrl = pe.Personaje.ImagenUrl
+                ImagenUrl = pe.Personaje.ImagenUrl,
+                Monedas = pe.Personaje.Monedas
             })
                 .ToListAsync();
 
@@ -292,7 +308,8 @@ namespace ProyectoGalacticoWebApi.Services
                 Afiliacion = participanteMvp.Personaje.Afiliacion,
                 Estado = participanteMvp.Personaje.Estado.ToString(),
                 FuerzaSensitiva = participanteMvp.Personaje.FuerzaSensitiva,
-                ImagenUrl = participanteMvp.Personaje.ImagenUrl
+                ImagenUrl = participanteMvp.Personaje.ImagenUrl,
+                Monedas = participanteMvp.Personaje.Monedas
             };
         }
 

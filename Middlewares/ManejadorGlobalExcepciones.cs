@@ -34,10 +34,11 @@ public class ManejadorGlobalExcepciones : IExceptionHandler
         // 2. Decidir que codigo responder
         var (estado, titulo) = Clasificar(exception);
 
+
         // 3. Guardar el detalle completo en el log
-        if (estado == StatusCodes.Status500InternalServerError)
+        if (estado >= StatusCodes.Status500InternalServerError)
         {
-            _logger.LogError(exception, "Excepcion no controlada en {Metodo} {Ruta}", metodo, ruta);
+            _logger.LogError(exception, "Error {Estado} en {Metodo} {Ruta}", estado, metodo, ruta);
         }
         else
         {
@@ -81,6 +82,24 @@ public class ManejadorGlobalExcepciones : IExceptionHandler
         DbUpdateException { InnerException: MySqlException { ErrorCode: MySqlErrorCode.RowIsReferenced2 or MySqlErrorCode.NoReferencedRow2 } } =>
             (StatusCodes.Status409Conflict, "El registro esta relacionado con otros datos"),
 
+        _ when SinConexionALaBase(exception) =>
+    (StatusCodes.Status503ServiceUnavailable, "La base de datos no esta disponible"),
+
         _ => (StatusCodes.Status500InternalServerError, "Ocurrio un error interno")
     };
+
+    // EF Core envuelve el error de MySQL en otras excepciones: hay que revisar toda la cadena
+    private static bool SinConexionALaBase(Exception? exception)
+    {
+        while (exception is not null)
+        {
+            if (exception is MySqlException { ErrorCode: MySqlErrorCode.UnableToConnectToHost })
+            {
+                return true;
+            }
+            exception = exception.InnerException;
+        }
+        return false;
+    }
+
 }
